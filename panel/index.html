@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ACP Panel</title>
+  <link rel="stylesheet" href="/panel/panel.css">
+  <script type="module" src="/panel/panel.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <h1>ACP Panel</h1>
+      <span class="host-label" id="knot-address">ACP Knot</span>
+      <span class="connection" id="connection" role="status">正在连接</span>
+      <button id="refresh" type="button">刷新</button>
+    </div>
+  </header>
+  <main class="workspace">
+    <section class="overview" aria-labelledby="overview-title">
+      <div class="section-head">
+        <h2 id="overview-title">Knot 概览</h2>
+        <span class="muted" id="knot-started"></span>
+      </div>
+      <dl class="metrics">
+        <div><dt>已登记</dt><dd id="count-registered">—</dd></div>
+        <div><dt>在线</dt><dd id="count-online">—</dd></div>
+        <div><dt>离线可唤起</dt><dd id="count-wakeable">—</dd></div>
+        <div><dt>离线不可唤起</dt><dd id="count-unavailable">—</dd></div>
+      </dl>
+    </section>
+
+    <div class="monitoring">
+    <section class="directory" aria-labelledby="agents-title">
+      <div class="section-head">
+        <h2 id="agents-title">Agent 注册表</h2>
+        <span class="muted" id="agent-count"></span>
+      </div>
+      <div class="filters">
+        <label class="field search-field">
+          搜索 Agent
+          <input type="search" id="agent-search" placeholder="显示名或 Agent ID" autocomplete="off">
+        </label>
+        <label class="field">
+          状态
+          <select id="status-filter">
+            <option value="">所有状态</option>
+            <option value="online">在线</option>
+            <option value="wakeable">离线可唤起</option>
+            <option value="offline">离线不可唤起</option>
+          </select>
+        </label>
+        <label class="field">
+          分组
+          <select id="group-filter"><option value="">所有分组</option></select>
+        </label>
+      </div>
+      <ul id="agents" class="rows"></ul>
+      <div id="agent-detail" class="agent-detail" hidden></div>
+    </section>
+
+    <section class="activity" aria-labelledby="activity-title">
+      <div class="section-head">
+        <h2 id="activity-title">近期事件</h2>
+        <label>
+          <span class="sr-only">事件类型</span>
+          <select id="activity-filter">
+            <option value="">所有类型</option>
+            <option value="connection">Agent 与协端</option>
+            <option value="wake">唤起请求</option>
+            <option value="route">转发失败</option>
+            <option value="policy">策略变更</option>
+          </select>
+        </label>
+      </div>
+      <p class="muted">仅显示本次运行中的最近 100 条 Knot 事件。</p>
+      <ul id="activity" class="event-list"></ul>
+    </section>
+    </div>
+
+    <section class="policy" aria-labelledby="policy-title">
+      <div class="section-head">
+        <h2 id="policy-title">Knot 策略</h2>
+        <button id="reload-policy" type="button">重读策略</button>
+      </div>
+      <form id="policy">
+        <fieldset id="policy-fields" disabled>
+          <label class="field" for="mode">注册方式</label>
+          <select id="mode">
+            <option value="open">允许显式注册</option>
+            <option value="allowlist">仅允许名单内的 Agent</option>
+          </select>
+          <p class="muted">注册策略在 Agent 建立新连接时检查。</p>
+          <div id="allowed-field" hidden>
+            <label class="field" for="allowed">允许注册的 Agent ID（每行一个）</label>
+            <textarea id="allowed" rows="4" spellcheck="false"></textarea>
+          </div>
+          <div class="section-head group-head">
+            <h3>Agent 分组</h3>
+            <button id="add-group" type="button">添加分组</button>
+          </div>
+          <div id="groups" class="groups"></div>
+          <div class="group-head">
+            <h3>会话唤起覆盖</h3>
+            <p class="muted">按 Agent ID 覆盖该会话所属组的默认策略。</p>
+            <label class="field" for="wake-allow">允许唤起（每行一个 Agent ID）</label>
+            <textarea id="wake-allow" rows="2" spellcheck="false"></textarea>
+            <label class="field" for="wake-deny">禁止唤起（每行一个 Agent ID）</label>
+            <textarea id="wake-deny" rows="2" spellcheck="false"></textarea>
+          </div>
+          <div class="actions">
+            <button id="save-policy" class="primary" type="submit" disabled>保存策略</button>
+            <span id="persistence" class="muted"></span>
+          </div>
+        </fieldset>
+        <p id="draft-status" class="muted"></p>
+        <p id="policy-status" role="status"></p>
+      </form>
+    </section>
+  </main>
+</body>
+</html>

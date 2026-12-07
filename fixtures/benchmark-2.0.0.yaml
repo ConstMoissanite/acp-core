@@ -1,0 +1,8 @@
+metadata:
+  name: benchmark
+  version: "2.0.0"
+terms:
+  - id: cpu_time
+    definition: |
+      耗时是测试进程的用户态 CPU 时间与内核态 CPU 时间之和。
+      以毫秒为单位。

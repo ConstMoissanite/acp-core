@@ -1,0 +1,19 @@
+{
+  "name": "local-acp-mvp",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "knot": "node src/knot.mjs",
+    "endpoint": "node src/endpoint.mjs",
+    "host": "node src/host.mjs",
+    "client": "node src/client.mjs",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "faye-websocket": "0.11.4"
+  }
+}

@@ -1,0 +1,679 @@
+% !TeX program = xelatex
+\documentclass[UTF8,scheme=plain,fontset=none,zihao=5,twoside]{ctexart}
+\usepackage[a4paper,inner=25mm,outer=20mm,top=27mm,bottom=24mm,
+  headheight=19pt,headsep=8mm,footskip=11mm]{geometry}
+\usepackage{array,booktabs,enumitem,fancyhdr,fancyvrb,tocloft,tikz}
+\usetikzlibrary{arrows.meta}
+\usepackage[unicode,hidelinks,bookmarksnumbered,bookmarksdepth=2,pdfpagelabels]{hyperref}
+\hypersetup{pdftitle={ACP 0.1 单播 Kernel 规范},pdfauthor={ACP Project},
+  pdfsubject={Agent Communication/Control Protocol}}
+
+% Windows uses the installed print fonts. TeX Live supplies the portable fallback.
+\IfFontExistsTF{SimSun}{
+  \setCJKmainfont[BoldFont=SimHei]{SimSun}
+  \setCJKsansfont[BoldFont=SimHei]{SimHei}
+  \setCJKmonofont{SimSun}
+}{
+  \setCJKmainfont[BoldFont=FandolHei-Regular.otf]{FandolSong-Regular.otf}
+  \setCJKsansfont[BoldFont=FandolHei-Regular.otf]{FandolHei-Regular.otf}
+  \setCJKmonofont{FandolSong-Regular.otf}
+}
+\IfFontExistsTF{Times New Roman}{\setmainfont{Times New Roman}}{\setmainfont{TeX Gyre Termes}}
+\IfFontExistsTF{Arial}{\setsansfont{Arial}}{\setsansfont{TeX Gyre Heros}}
+\IfFontExistsTF{Consolas}{\setmonofont{Consolas}}{\setmonofont{Latin Modern Mono}}
+\XeTeXgenerateactualtext=1\relax
+
+\newcommand{\bodytype}{\fontsize{10.5bp}{17bp}\selectfont}
+\newcommand{\tabletype}{\fontsize{9bp}{14bp}\selectfont}
+\newcommand{\diagramtype}{\fontsize{7.5bp}{11bp}\selectfont}
+\newcommand{\headingfont}{\sffamily\bfseries}
+\AtBeginDocument{\bodytype\setlength{\parindent}{2em}}
+\setlength{\parskip}{0pt}
+\setlength{\emergencystretch}{1em}
+\raggedbottom
+\ctexset{
+  section={format=\raggedright\bodytype\headingfont,aftername=\hspace{1em},
+    beforeskip=17bp,afterskip=13bp,afterindent=true},
+  subsection={format=\raggedright\bodytype\headingfont,aftername=\hspace{1em},
+    beforeskip=8.5bp,afterskip=5bp,afterindent=true},
+  subsubsection={format=\raggedright\bodytype\headingfont,aftername=\hspace{1em},
+    beforeskip=7bp,afterskip=3bp,afterindent=true},
+  contentsname={目\quad 次},listfigurename={图目录},listtablename={表目录}}
+\setcounter{tocdepth}{1}
+\setcounter{secnumdepth}{3}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[RO,LE]{\bodytype\headingfont ACP 0.1}
+\fancyfoot[RO,LE]{\tabletype\thepage}
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\footrulewidth}{0pt}
+\tocloftpagestyle{fancy}
+\renewcommand{\cfttoctitlefont}{\hfill\zihao{3}\headingfont}
+\renewcommand{\cftaftertoctitle}{\hfill}
+\setlength{\cftbeforetoctitleskip}{0pt}
+\setlength{\cftaftertoctitleskip}{14bp}
+\renewcommand{\cftsecfont}{\bodytype}
+\renewcommand{\cftsecpagefont}{\bodytype}
+\setlength{\cftbeforesecskip}{1bp}
+\setlength{\cftsecnumwidth}{4.5em}
+\renewcommand{\cftsecleader}{\cftdotfill{1.8}}
+\renewcommand{\cftloftitlefont}{\bodytype\headingfont}
+\renewcommand{\cftlottitlefont}{\bodytype\headingfont}
+\setlength{\cftbeforeloftitleskip}{10bp}
+\setlength{\cftafterloftitleskip}{3bp}
+\setlength{\cftbeforelottitleskip}{8bp}
+\setlength{\cftafterlottitleskip}{3bp}
+\cftsetindents{figure}{0pt}{4.5em}
+\cftsetindents{table}{0pt}{4.5em}
+\renewcommand{\cftfigpresnum}{图~}
+\renewcommand{\cfttabpresnum}{表~}
+\renewcommand{\cftfigdotsep}{1.8}
+\renewcommand{\cfttabdotsep}{1.8}
+
+\newcommand{\wire}[1]{\leavevmode\allowbreak\mbox{\ttfamily\detokenize{#1}}}
+\newcommand{\must}{\textbf{必须}}
+\newcommand{\mustnot}{\textbf{不得}}
+\newcommand{\should}{\textbf{宜}}
+\newcommand{\may}{\textbf{可以}}
+\newcommand{\rfcref}[1]{\hyperlink{rfc#1}{[RFC#1]}}
+\newcommand{\rfcurl}[1]{\href{https://www.rfc-editor.org/rfc/rfc#1}{RFC~#1}}
+
+% Keep whole sections together; adjacent short sections can share a printed page.
+\newenvironment{protocolsection}
+  {\par\addvspace{17bp}\noindent\begin{minipage}{\linewidth}\bodytype\setlength{\parindent}{2em}\rightskip=0pt plus .8em\relax}
+  {\end{minipage}\par}
+\newcommand{\record}[4]{%
+  \subsubsection[#1]{#1\quad{\normalfont #2}}%
+  {\raggedright\parindent=0pt\leftskip=2em\hangindent=3em\hangafter=1
+    \makebox[3em][l]{\headingfont 字段}#3\par}%
+  #4\par}
+\newcommand{\topic}[2]{\par{\headingfont #1}\quad #2\par}
+\newcommand{\tabletitle}[1]{%
+  \par\addvspace{6bp}\refstepcounter{table}%
+  \addcontentsline{lot}{table}{\protect\numberline{\thetable}#1}%
+  {\centering\bodytype\headingfont 表~\thetable\quad #1\par}\nobreak}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newenvironment{twocol}[1][.25\linewidth]{%
+  \par\addvspace{3bp}\noindent\tabletype
+  \setlength{\tabcolsep}{5bp}\renewcommand{\arraystretch}{1.15}%
+  \begin{tabular}{@{}P{\dimexpr#1-\tabcolsep\relax}P{\dimexpr\linewidth-#1-\tabcolsep\relax}@{}}\toprule[.65bp]}
+  {\end{tabular}\par\addvspace{6bp}}
+\newcommand{\twohead}[2]{\textbf{#1} & \textbf{#2}\\\midrule[.4bp]}
+\newcommand{\tablerow}{\\\addlinespace[2bp]}
+\newcommand{\tableend}{\\\bottomrule[.65bp]}
+\newcommand{\sequence}[6]{%
+  \par\addvspace{5bp}\noindent\begin{tikzpicture}[x=\linewidth,y=1bp,>=Stealth,
+    role/.style={font=\diagramtype},
+    label/.style={font=\diagramtype,above=1.8bp,inner sep=0pt}]
+    \path[use as bounding box] (0,8) rectangle (1,-66);
+    \node[role] at (.18,0) {#1}; \node[role] at (.82,0) {#2};
+    \foreach \x in {.18,.82}{\draw[densely dashed,line width=.35bp] (\x,-7)--(\x,-65);}
+    \draw[->,line width=.5bp] (.18,-23)--node[label]{#3}(.82,-23);
+    \draw[->,line width=.5bp] (.82,-43)--node[label]{#4}(.18,-43);
+    \draw[->,line width=.5bp] (.18,-63)--node[label]{#5}(.82,-63);
+  \end{tikzpicture}\par\nobreak
+  \refstepcounter{figure}\addcontentsline{lof}{figure}{\protect\numberline{\thefigure}#6}%
+  {\centering\bodytype\headingfont 图~\thefigure\quad #6\par}\addvspace{6bp}}
+\newlist{rfcreferences}{description}{1}
+\setlist[rfcreferences]{style=standard,align=left,leftmargin=5.8em,labelsep=.6em,labelwidth=5.2em,
+  font=\normalfont,itemsep=4bp,topsep=2bp,parsep=0pt}
+
+\newcommand{\informativeappendix}[2]{%
+  \clearpage\refstepcounter{section}\label{#2}%
+  \addcontentsline{toc}{section}{\protect\numberline{附录~\thesection}（资料性）#1}%
+  {\centering\bodytype\headingfont 附录~\thesection\par
+    （资料性）\par #1\par}\vspace{10bp}}
+
+
+\begin{document}
+\hypersetup{pageanchor=false}
+\thispagestyle{empty}
+\thispdfpagelabel{封面}
+\begin{flushright}
+  {\zihao{4}\headingfont ACP 0.1}
+\end{flushright}
+\vspace{12mm}
+{\centering\zihao{2}\headingfont ACP 项目技术规范\par}
+\vspace{5mm}
+\noindent\rule{\linewidth}{.8bp}\par
+\vspace*{29mm}
+{\centering
+  {\zihao{1}\headingfont ACP 0.1 单播 Kernel 规范\par}
+  \vspace{6mm}
+  {\zihao{4}\headingfont Agent Communication/Control Protocol\par
+    Unicast Kernel Specification\par}
+  \vspace{8mm}
+  {\zihao{4}\headingfont （工作草案）\par}}
+\vfill
+\noindent{\zihao{4}\headingfont 草案日期\quad 2026-12-07}\par
+\vspace{4mm}\noindent\rule{\linewidth}{.8bp}\par
+\vspace{6mm}{\centering\zihao{3}\headingfont ACP Project\par}
+\vspace*{8mm}
+
+\clearpage
+\pagenumbering{Roman}\hypersetup{pageanchor=true}
+\pdfbookmark[0]{目次}{contents}
+\tableofcontents
+\listoffigures
+\listoftables
+
+\clearpage
+\phantomsection\addcontentsline{toc}{section}{前言}
+{\centering\zihao{3}\headingfont 前\quad 言\par}
+\vspace{14bp}
+本文件为 ACP 项目的 0.1 版工作草案。第 \ref{sec:intro} 至 \ref{sec:security} 节规定协议的适用范围及要求。
+附录 A 和附录 B 为资料性附录。协议文档的编写参考 \rfcref{7322}。中文印刷版式参照 \hyperlink{gbt1}{GB/T 1.1—2020} 附录 E 和附录 F。
+
+本规范规定两个 Endpoint 经单个 Knot 建立、使用和关闭单播会话的过程，
+以及消息交付确认、术语包协商和语境切换的规则。
+Knot 负责转发记录。消息是否已交付，以接收方 Agent 是否实际收到该消息为准。
+
+\clearpage
+\pagenumbering{arabic}
+{\centering\zihao{3}\headingfont ACP 0.1 单播 Kernel 规范\par}\vspace{6bp}
+
+
+\begin{protocolsection}
+\section{范围、术语和约定}\label{sec:intro}
+
+\subsection{适用范围}
+本规范适用于经单个 Knot 转发的单播会话，规定 Endpoint 和 Knot 交换的记录及双方可观察的行为。
+会话双方通过术语包（TermPacket）确定消息发送时的语境，并通过消息标识关联引用和交付确认。
+
+ACP Service Suite（ASS）的使用文档说明本机接入、交付报告、运行参数及管理工具。
+跨 Knot 转发和身份组由相应扩展规定。进程重启后的历史保留由部署约定。
+
+\subsection{规范性用语}
+条文用加粗的中文词标示要求等级。\must{}（MUST）表示强制要求，\mustnot{}（MUST NOT）表示禁止，
+\should{}（SHOULD）表示建议，\may{}（MAY）表示允许。各等级的含义按 BCP 14 解释，见 \rfcref{2119} 和 \rfcref{8174}。
+
+\subsection{术语和定义}
+\tabletitle{协议术语}
+\begin{twocol}[.23\linewidth]
+\twohead{术语}{定义}
+\textbf{Endpoint} & 代表一个 Agent 参与协议交互的端点，维护该 Agent 的会话、语境和交付进度。\tablerow
+\textbf{Knot} & 负责端点接入、注册、发现和记录转发的节点，维护其注册范围内各身份的接入状态。\tablerow
+\textbf{会话} & 两个端点通过握手建立的单播通信关系。两个传输方向各自维护记录顺序。\tablerow
+\textbf{TermPacket} & 包含名称、版本、内容摘要和显式依赖的术语发布物。\tablerow
+\textbf{语境} & 由按序显式导入的术语包（显式根）及其确定的依赖共同定义的术语集合，以语境摘要标识。\tableend
+\end{twocol}
+\end{protocolsection}
+
+\begin{protocolsection}
+\section{协议承载与记录编码}\label{sec:transport}
+
+\subsection{传输与编码}
+端点通过双向 WebSocket 连接至 Knot 的 \wire{/acp} 路径。WebSocket 分帧与重组遵循 \rfcref{6455}。
+每条完整的 WebSocket 文本消息\must{}承载一个以 UTF-8 编码的 JSON 对象，见 \rfcref{8259}。
+明文传输仅限本机回环连接。非回环连接\must{}使用 TLS，连接方\must{}校验服务端证书和预期的服务身份。
+
+\subsection{记录字段与标识符}
+每条记录均含字符串字段 \wire{type}。记录定义的标题给出该字段的值，字段清单列出该类型的专有字段。字段名后的问号表示该字段可选。
+标识符均为非空字符串。错误对象包含 \wire{code}、\wire{message} 和可选的 \wire{details}。
+
+\tabletitle{标识符及其作用域}
+\begin{twocol}
+\twohead{标识符}{作用域与用途}
+\wire{agent_id} & 在一个 Knot 的注册范围内标识 Agent。\tablerow
+\wire{session_id} & 供参与端点区分会话。\tablerow
+\wire{attempt_id} & 标识一次会话建立尝试。\tablerow
+\wire{import_id} & 标识一轮语境变更。\tablerow
+\wire{wave_id} & 标识一轮会话关闭协商。\tablerow
+\wire{message_id} & 会话内普通消息的序号，与 \wire{session_id} 共同定位消息。\tableend
+\end{twocol}
+
+\subsection{消息序号分配}\label{sec:message-serial}
+普通消息首次发送时，\wire{message_id} \must{}采用无前导零的十进制正整数字符串。握手发起方从 \wire{"1"} 起分配奇数，握手接收方从 \wire{"2"} 起分配偶数。每端先分配本方向的最小可用值。每次分配后，以该值加 2 作为下一候选值，遇到本端已知已占用的值时再加 2。
+
+重传\must{}沿用原序号。序号大小仅在同一发送方向内表示首发顺序。引用、交付确认和关闭进度均沿用原消息的标识符。
+
+兼容旧端点时，接收方\may{}接纳其发送的非空字符串标识，按该原值关联记录并沿用第 \ref{sec:delivery} 节的冲突处理。
+
+\subsection{记录顺序与连接中断}
+在同一会话内，接收方\must{}按各方向的发送顺序处理控制记录和普通消息。两个方向独立推进。
+记录由标识符关联，其顺序由传输承载和端点的接纳状态确定。
+端点\mustnot{}根据一条记录改变其他会话或其他轮次的状态。
+连接中断时，受影响的会话终止。双方若要继续通信，\must{}重新建立会话。
+\end{protocolsection}
+
+\begin{protocolsection}
+\section{Knot 注册与发现}\label{sec:knot}
+\subsection{身份注册}
+
+\record{注册请求}{\wire{register}}
+  {\wire{agent_id}、\wire{display_name}?、\wire{features}?}
+  {端点向 Knot 提交注册请求。省略显示名时，以 Agent ID 为显示名。身份已在线或显示名已被占用时，Knot \must{}拒绝注册。}
+
+\record{注册确认}{\wire{registered}}
+  {\wire{agent_id}}
+  {端点收到与注册请求匹配的确认后，方可查询或请求转发。Knot 拒绝注册、连接中断，或本地接入期限届满仍未收到结果时，端点进入接入失败状态。}
+
+\subsection{身份查询与在线状态}
+
+\record{身份查询}{\wire{find_agent}}
+  {\wire{query_id}、\wire{agent_id}}
+  {端点按 \wire{agent_id} 查询 Knot 当前登记的身份。}
+
+\record{查询结果}{\wire{agent_found}}
+  {\wire{query_id}、\wire{agent}}
+  {Knot 返回请求中的 \wire{query_id}。被查询的身份已登记时，\wire{agent} 包含 \wire{agent_id}、\wire{display_name} 和 \wire{online}。未登记时，\wire{agent} 的值为 \wire{null}。}
+
+\record{在线状态通知}{\wire{presence}}
+  {\wire{agent_id}、\wire{online}}
+  {Knot 确认注册连接失效或同一身份重新接入后，更新状态并\must{}向其余在线注册端点分别发送 \wire{online: false} 或 \wire{online: true} 通知。对同一接收连接，离线通知\must{}先于该身份重新接入的在线通知及来自其新连接的转发记录。查询结果反映查询时的状态。}
+
+端点收到对端的离线通知时，\must{}终止与该对端尚未结束的会话建立尝试和会话。对端重新接入后，继续通信\must{}使用新会话。
+\end{protocolsection}
+
+\begin{protocolsection}
+\section{Knot 转发与错误报告}\label{sec:routing}
+\subsection{记录转发}
+
+\record{转发记录}{\wire{route}}
+  {端点发送时含 \wire{to}、\wire{record}。\newline Knot 转发时含 \wire{from}、\wire{record}。}
+  {Knot 根据当前注册连接选择转发目标，并转发同一内层记录。\wire{from} \must{}取自发送端点在该连接上的注册身份。}
+
+\subsection{错误报告}
+
+\record{转发错误}{\wire{route_error}}
+  {\wire{to}、\wire{error}\newline \wire{record_type}?、\wire{session_id}?、\wire{attempt_id}?、\wire{import_id}?、\wire{message_id}?、\wire{wave_id}?}
+  {Knot 从转发失败的记录中取得适用的关联字段。在单 Knot 会话中，目标不可用时的错误码为 \wire{peer_offline}。}
+
+\record{查询错误}{\wire{host_error}}
+  {\wire{error}、\wire{query_id}?}
+  {Knot 能够识别原查询时，通过 \wire{query_id} 将错误与该查询关联。}
+
+\subsection{转发失败后的会话状态}
+端点根据转发错误更新状态前，\must{}确认该错误与原记录匹配。目标失联或所选路径无法继续按序传递记录时，端点将受影响的会话记为异常中断。
+交付确认转发失败时，接收端保留已经完成的本地交付记录。
+\end{protocolsection}
+
+\begin{protocolsection}
+\section{会话建立}\label{sec:handshake}
+
+端点之间的记录封装在 \wire{route.record} 中。每条内层记录含 \wire{type} 和 \wire{session_id}。
+普通消息的旧格式处理见第 \ref{sec:message} 节。
+
+\subsection{握手顺序与记录}
+\sequence{发起方}{接收方}
+  {\wire{session_open}}{\wire{session_accept}}{\wire{session_confirm}}{会话建立的三步握手}
+
+\record{建立请求}{\wire{session_open}}
+  {\wire{attempt_id}、\wire{protocol_version}、\wire{authtok}、\wire{required_features}、\wire{term_imports}、\wire{context_id}}
+  {发起方每次开始新的建立尝试时，\must{}分配新的 \wire{session_id}。}
+
+\record{接受请求}{\wire{session_accept}}
+  {\wire{attempt_id}、\wire{protocol_version}、\wire{authtok}、\wire{context_id}}
+  {接收方核验协议版本、对端身份、所需特性及完整语境。接受请求后，接收方等待发起方确认。}
+
+\record{建立确认}{\wire{session_confirm}}
+  {\wire{attempt_id}、\wire{context_id}}
+  {发起方核验接受记录后，\must{}先发送建立确认，再发送普通消息。接收方处理匹配的确认后，进入消息交换状态。}
+
+\subsection{握手参数}
+\wire{protocol_version} 的值为字符串 \wire{"0.1"}。\wire{authtok} 含 \wire{agent_id}、\wire{display_name} 和字符串数组 \wire{features}。其中的 Agent 身份\must{}与 Knot 转发时标明的注册身份一致。
+
+\wire{required_features} 列出发起方要求对端支持的特性。接收方按请求中的条件接受或拒绝本次握手。
+\wire{term_imports} 按顺序列出本轮初始语境的显式根，允许为空列表。拒绝条件见第 \ref{sec:reject} 节。
+\end{protocolsection}
+
+\begin{protocolsection}
+\section{握手拒绝与轮次匹配}\label{sec:reject}
+
+\subsection{拒绝记录与拒绝条件}
+\record{握手拒绝}{\wire{session_reject}}
+  {\wire{attempt_id}、\wire{error}、\wire{phase}?}
+  {协议版本不兼容时，错误码为 \wire{unsupported_protocol_version}。请求的协商条件无法满足时，错误码为 \wire{desired_args_unsatisfiable}。}
+
+接收方缺少建立初始语境所需的发布物时，\must{}拒绝本轮握手。再次收到同一轮请求时，接收方\must{}维持原拒绝结果。
+发起方若要在补齐发布物后建立会话，须重新发起握手。
+
+\subsection{建立尝试的匹配}
+使用旧格式的端点可能在会话建立前复用 \wire{session_id} 并更换 \wire{attempt_id}。
+接收方\must{}区分这两次建立尝试。旧格式的接受、确认或拒绝记录省略 \wire{attempt_id} 时，
+仅当当前握手状态能够唯一确定所属轮次，接收方才\may{}按该轮对应的记录处理。
+记录中的 \wire{attempt_id} 与当前轮次不匹配时，端点\mustnot{}据此推进握手。
+
+\subsection{确认阶段的拒绝}
+接收方拒绝 \wire{session_confirm} 时，\must{}发送 \wire{session_reject}。
+拒绝记录\must{}包含本轮 \wire{attempt_id} 和具体错误，并将 \wire{phase} 设为 \wire{"confirm"}。
+
+已进入消息交换状态的发起方收到拒绝记录时，若来源、会话、轮次和确认阶段均匹配，发起方\must{}终止会话。
+拒绝记录缺少阶段或轮次时，发起方\mustnot{}据此终止已进入消息交换状态的会话。
+
+\subsection{本地建立期限}
+发起方等待接受记录、接收方等待最终确认时，各自\must{}采用有限的本地期限。期限届满时，端点\must{}将本轮记为失败。仍可向 Knot 提交记录时，端点\must{}以本轮 \wire{attempt_id} 发送 \wire{session_reject}，并将错误码设为 \wire{handshake_timeout}。接收方等待最终确认超时时，还\must{}将 \wire{phase} 设为 \wire{"confirm"}。
+
+迟到的接受或确认记录\mustnot{}重新开启已失败的轮次。接收方因等待最终确认超时而拒绝本轮后，再次收到同一轮的建立请求时，\must{}重发该拒绝。继续建立会话须使用新的 \wire{session_id} 和 \wire{attempt_id}。
+\end{protocolsection}
+
+\begin{protocolsection}
+\section{普通消息格式}\label{sec:message}
+
+\subsection{消息记录与消息头}
+\wire{message} 记录包含 \wire{header}、\wire{payload} 和 \wire{context_id}。
+可选布尔字段 \wire{require_delivery_ack} 指示发送方是否请求交付确认，默认值为 \wire{false}。
+
+\tabletitle{普通消息的消息头字段}
+\begin{twocol}[.33\linewidth]
+\twohead{消息头字段}{含义与约束}
+\wire{session_id}、\wire{message_id} & 分别标识消息所属的会话和该会话内的逻辑消息。\tablerow
+\wire{sender}、\wire{recipient} & 分别标识发送方和接收方。\must{}与会话参与方及消息方向一致。\tablerow
+\wire{message_type} &
+  非空字符串。基础类型包括 \wire{request}、\wire{reply}、\wire{assign} 和 \wire{inform}。类型未知但格式有效时，接收端\may{}将该类型及原始负载交给 Agent。\tablerow
+\wire{sent_at} & 发送时间，含日期、时间和显式时区。格式见第 \ref{sec:payload} 节。\tablerow
+\wire{refs}? & 引用数组。每项包含非空字符串 \wire{rel} 和对象 \wire{target}。对象中包含被引用消息的 \wire{session_id} 和 \wire{message_id}。\tablerow
+\wire{tag}?、\wire{extensions}? & \wire{tag} 为数组，每个元素均为非空标签字符串。\wire{extensions} 为对象。\tableend
+\end{twocol}
+
+\subsection{时间戳与负载}\label{sec:payload}
+\wire{sent_at} 的格式为 \wire{YYYY-MM-DDThh:mm:ss[.fraction]Z}。方括号内的小数秒可省略。
+时区可用 \wire{Z}、\wire{+hh:mm} 或 \wire{-hh:mm} 表示。日期和时间均须有效。例如 \wire{2026-12-07T09:00:00Z}。
+
+\wire{payload.media_type} 为非空字符串。\wire{payload.data} \must{}存在。媒体类型为 \wire{text/plain} 时，\wire{payload.data} \must{}为字符串。
+
+\subsection{会话标识一致性}
+\wire{header.session_id} \must{}与 \wire{route.record} 中的 \wire{session_id} 一致。
+接收旧格式的 0.1 普通消息时，若内层记录省略 \wire{session_id}，接收方\may{}使用消息头中的会话标识。
+\end{protocolsection}
+
+\begin{protocolsection}
+\section{消息接纳、重传与交付确认}\label{sec:delivery}
+
+\subsection{接纳与重传判定}
+接收方在接纳记录和更新相应的会话状态前，\must{}先验证记录。首次接纳消息时，采用该会话为接收方向确定的语境。
+消息方向、消息头、负载、语境和交付确认请求在首次发送或接纳时确定，后续重传以该记录为准。
+同一会话、同一发送方向中，接收端点\must{}按原消息的首发顺序向 Agent 交付已接纳的消息。
+
+\tabletitle{消息接纳与重传的处理规则}
+\begin{twocol}[.31\linewidth]
+\twohead{收到的记录}{接收方的处理}
+同一方向上重复收到同一逻辑记录 &
+  \must{}按重传处理，避免重复交付。原消息已实际交付且发送方请求了确认时，\may{}补发原消息的交付确认。\tablerow
+标识相同，记录内容或方向有变 &
+  \must{}拒绝收到的记录并保留原记录。\mustnot{}因此发送交付确认或推进会话阶段。\tablerow
+标识为新值且记录有效 &
+  按新消息接纳。不同逻辑消息可以具有相同的正文。\tableend
+\end{twocol}
+
+\subsection{交付确认及其效力}
+\wire{delivery_ack} 标识接收方 Agent 已实际收到消息。该记录携带原消息的 \wire{message_id}，并关联同一 \wire{session_id}。
+
+原消息请求确认且首次实际交付时，接收端点\must{}发出相应的交付确认。尚未实际交付或原消息未请求确认时，端点\mustnot{}发送交付确认。发送失败时，接收方保留已完成的交付事实，后续仍可补发确认。
+
+收到的确认只有在来源、原会话、原消息标识和发送方向均匹配，且原消息请求确认时，方可更新交付状态。迟到的有效确认只更新原会话中的匹配消息，\mustnot{}使会话重新开启。
+请求确认的消息在收到确认前记为交付待确认。任务的受理、进展和结果通过普通消息传达。
+\end{protocolsection}
+
+\begin{protocolsection}
+\section{TermPacket 与语境摘要}\label{sec:context}
+
+\subsection{发布物标识与清单}
+\wire{PackageRef} 通过 \wire{name}、\wire{version} 和 \wire{digest} 标识一个确定的发布物。
+发布物文件名采用“名称-版本.yaml”。发布物、依赖节点和语境的摘要均由前缀 \wire{sha256:} 及其后的 64 个小写十六进制字符组成。
+
+\tabletitle{TermPacket 清单字段}
+\begin{twocol}
+\twohead{清单字段}{含义与约束}
+\wire{metadata} & 至少包含名称和版本。\tablerow
+\wire{terms} & 每个术语条目包含包内唯一的 \wire{id} 和术语定义 \wire{definition}。\tablerow
+\wire{dependencies}? & 每项依赖\must{}锁定到一个确定的发布物。\tableend
+\end{twocol}
+
+YAML 表示采用块映射、序列、字符串和字面块，流式值遵循 JSON 语法。整个发布物也可表示为 JSON 对象。无论采用哪种表示，解析器\must{}拒绝重复键。同一语境内，每个包名只对应一个发布物。
+
+\subsection{摘要计算}\label{sec:context-digest}
+摘要使用 SHA-256 算法（\rfcref{6234}）。下表规定各类摘要的输入。
+
+\tabletitle{各类摘要的输入}
+\begin{twocol}
+\twohead{摘要对象}{输入字节}
+发布物 & \must{}使用 UTF-8 发布物文件的原始字节。\tablerow
+依赖节点 & 两元素 JSON 数组的 UTF-8 编码。第一项为发布物摘要字符串。第二项为直接依赖的节点摘要数组，顺序与依赖声明一致。叶节点的第二项为空数组。\tablerow
+语境 & JSON 数组的 UTF-8 编码。元素为各显式根的节点摘要字符串，按根的导入顺序排列。\tableend
+\end{twocol}
+
+节点和语境的 JSON 输入\must{}采用紧凑编码，省略额外空白、字节顺序标记（BOM）及末尾换行。每个摘要字符串\must{}以 ASCII 双引号括起，内容逐字节写入，包括字面冒号，\mustnot{}使用转义。
+每个显式根最多出现一次。若存在依赖环、发布物标识错误或摘要不匹配，端点\mustnot{}使该语境生效。
+
+空语境的输入为 \wire{[]} 的 UTF-8 字节，其摘要为\par
+{\tabletype\wire{sha256:4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945}\par}
+非空语境的计算向量见附录~\ref{sec:digest-vectors}。
+\end{protocolsection}
+
+\begin{protocolsection}
+\section{语境变更协商}\label{sec:context-change}
+
+双方可在会话期间多次提议导入（Include）或移除（Exclude）显式根。
+各轮沿用会话的 \wire{session_id}，使用新的 \wire{import_id}。切换规则见第 \ref{sec:cutover} 节。
+
+\subsection{提议、确认与提交}
+\sequence{发起方}{接收方}
+  {\wire{term_include / term_exclude}}{\wire{term_ack}}{\wire{term_commit}}{语境变更的确认与提交}
+
+\record{变更提议}{\wire{term_include}\,/\,\wire{term_exclude}}
+  {\wire{import_id}、\wire{package_ref}、\wire{base_context}、\wire{context_id}\newline 导入提议另可含 \wire{location}、\wire{artifacts}。}
+  {\wire{artifacts} 的每项包含 \wire{package_ref} 和 \wire{bytes}。后者为按 Base64 编码的发布物字节，见 \rfcref{4648}。}
+
+\record{语境确认}{\wire{term_ack}}
+  {\wire{import_id}、\wire{context_id}}
+  {接收方完成目标语境的核验和准备后，发送该语境的标识。会话期间缺少发布物时，接收方\may{}保持本轮待定，等待取得所缺发布物。}
+
+\record{变更提交}{\wire{term_commit}}
+  {\wire{import_id}、\wire{context_id}}
+  {发起方收到匹配的 \wire{term_ack} 后，\must{}先发送提交记录，再使用新语境发送消息。
+   接收方收到匹配的提交且目标语境已准备就绪时切换语境。若任一条件不满足，接收方\mustnot{}改变本轮状态。}
+
+\subsection{协商失败}
+\record{协商终止}{\wire{term_end}}
+  {\wire{import_id}、\wire{reason}}
+  {报告本轮协商失败。接收方\mustnot{}据此改变当前生效语境或其他轮次的状态。}
+\end{protocolsection}
+
+\begin{protocolsection}
+\section{语境切换与历史消息}\label{sec:cutover}
+
+\subsection{目标语境的核验}
+双方\must{}从当前生效语境计算目标语境。接收方\must{}核验 \wire{base_context} 与当前语境标识一致。
+
+\topic{导入}{将指定发布物追加到显式根列表末尾。该发布物已是显式根时，接收方拒绝提议。}
+\topic{移除}{从显式根列表中删除指定发布物，保持其余根的相对顺序。目标仅为依赖项或尚未导入时，接收方拒绝提议。其余显式根仍依赖的发布物继续保留。}
+
+接收方按第 \ref{sec:context-digest} 节验证 \wire{context_id} 并准备好目标语境后，方可发送 \wire{term_ack}。
+
+\subsection{等待提交与异常处理}
+接收方发出 \wire{term_ack} 后，\must{}保持本轮的准备状态，直至收到匹配的 \wire{term_commit}、收到发起方在提交前发出的匹配 \wire{term_end}，或会话终止。
+等待期间，接收方\mustnot{}主动终止本轮。发起方在同一轮中\mustnot{}既发送提交记录又发送终止记录。
+
+发起方在等待匹配的语境确认时，接收方在发送语境确认前等待所缺发布物时，各自\must{}采用有限的本地期限。期限届满时，端点\must{}终止本轮并保留当前生效语境。仍可向 Knot 提交记录时，端点\must{}以本轮 \wire{import_id} 发送 \wire{term_end}，并将原因设为 \wire{term_change_timeout}。迟到的记录\mustnot{}重新开启该轮。重试采用新的 \wire{import_id}。
+
+发起方等待导入确认时，暂停发送普通消息。等待移除确认时，发起方\may{}继续使用原语境发送普通消息。
+
+发起方收到语境确认并发出提交后，保留本地语境的生效状态。若提交送达前连接已中断，接收方的语境可能尚未切换。双方终止原会话的后续交换。
+
+\subsection{并发提议处理}
+在同一会话中，每端\must{}至多维持一轮待定的语境变更。已有待定轮次时，端点\mustnot{}主动发起新提议。
+
+双方从同一当前生效语境各自发出提议，并在收到匹配确认前收到对端新提议时，\must{}判为冲突。每端发送关联本方提议的 \wire{term_end}，原因设为 \wire{collision}，并结束本方提议且拒绝对端提议。双方均保留当前生效语境。退避后的重试采用新的 \wire{import_id} 和届时的生效语境。
+
+已有待定轮次时收到其他新提议，端点\must{}以关联新提议的 \wire{term_end} 拒绝它，原因设为 \wire{state_conflict}，并保留先前轮次。已发出或已收到匹配确认的轮次继续按原规则处理。
+
+\subsection{切换边界与历史消息}
+首次发送普通消息时，发送方\must{}使用当前生效语境。发起方提交变更后，仍可接纳对端在切换前已发送的旧语境消息。
+发起方通过对端首次以新语境发送的消息，或通过后续匹配的握手记录确认对端已切换后，旧语境仅用于原消息重传和历史查询。
+
+接收方可以按对端方向的记录顺序，以收到变更提交为该方向的切换边界。
+同一语境摘要多次出现时，按协商轮次和记录顺序区分其生效阶段。
+\end{protocolsection}
+
+\begin{protocolsection}
+\section{会话关闭}\label{sec:close}
+
+Agent 请求关闭会话时，端点发送 \wire{wave} 发起关闭协商。若对端已发起关闭协商，本端在 Agent 请求关闭时发送 \wire{wave_return} 应答。每轮关闭协商由 \wire{wave_id} 标识。
+
+发起方暂停主动发送普通消息。对端收到关闭请求后仍可继续交互。若发起方首次接纳一条有效的对端普通消息，\must{}结束尚未完成的本轮关闭协商，并恢复消息交换。
+
+\subsection{关闭顺序与记录}
+\sequence{发起方}{应答方}
+  {\wire{wave}}{\wire{wave_return}}{\wire{wave_confirm}}{会话关闭的三步协商}
+
+\record{关闭请求}{\wire{wave}}
+  {\wire{wave_id}、\wire{last_received_message_id}?}
+  {发起方提出关闭会话。接纳进度字段的使用条件见第 \ref{sec:progress} 节。}
+
+\record{关闭应答}{\wire{wave_return}}
+  {\wire{wave_id}}
+  {应答方沿用关闭请求的轮次标识。再次收到已经处理的同一请求时，应答方\mustnot{}重置本轮的应答进度。}
+
+\record{关闭确认}{\wire{wave_confirm}}
+  {\wire{wave_id}}
+  {发起方收到匹配的应答后发出最终确认，并在本地将会话记为已关闭。应答方收到匹配的最终确认后，将会话记为已关闭。}
+
+\subsection{关闭轮次的终止}
+\record{轮次终止}{\wire{wave_end}}
+  {\wire{wave_id}、\wire{reason}}
+  {通知对端指定的关闭轮次已结束或已被替代。此记录仅对该轮次生效。}
+\end{protocolsection}
+
+\begin{protocolsection}
+\section{关闭进度与并发处理}\label{sec:progress}
+
+\subsection{接纳进度的声明与核验}
+支持接纳进度规则的端点，在 \wire{authtok.features} 中声明 \wire{wave-message-progress}。
+声明该特性的端点发送 \wire{wave} 时，\must{}携带 \wire{last_received_message_id}。
+其值为本端最近接纳的对端普通消息标识。尚未接纳任何对端普通消息时，取 JSON 值 \wire{null}。未声明该特性的发送方\may{}省略此字段。
+
+发送方已声明支持该特性却省略进度，或所报进度指向接收方从未发送的普通消息时，接收方\must{}拒绝本轮关闭协商。
+接收方\must{}发送同一 \wire{wave_id} 的 \wire{wave_end}，并将 \wire{reason} 设为 \wire{invalid_message_progress}。
+
+\subsection{普通消息与交叉请求}
+进度有效时，接收方按本端普通消息的首次发送顺序核对进度。若收到关闭请求时，本端已经发送过所报进度之后的新消息，接收方\must{}将本轮关闭协商记为已被普通消息中断。
+任一端未声明接纳进度特性时，发起方若因接纳对端普通消息而结束本轮，\must{}发送关联原轮次的 \wire{wave_end}，原因设为 \wire{ordinary_message}。在会话仍可交换记录时，收到已结束轮次的迟到 \wire{wave_return}，端点\must{}回发关联该轮次的 \wire{wave_end}，原因设为 \wire{wave_superseded}。接收方收到匹配的 \wire{wave_end} 时，结束相应关闭轮次。与无法识别 \wire{wave_end} 的旧端点通信时，本地终止仅表明本端已经结束该轮。
+
+双方的 Agent 均已请求关闭且两端的关闭请求交叉时，按 UTF-16 代码单元的字典序比较双方的 Agent ID，保留标识较小的一方发起的相应轮次。
+
+\subsection{并发的语境变更与会话终态}
+关闭协商完成前，发起方仍可处理匹配的 \wire{term_ack}。应答方发出 \wire{wave_return} 后，暂存随后收到的导入确认。恢复消息交换时，应答方处理暂存的确认。会话关闭时，结束尚未生效的变更轮次。
+
+迟到的普通消息或关闭协商记录\mustnot{}使已终止的会话重新开启。会话终止后，已接纳消息仍归属于原会话，已经完成的交付仍然有效。
+\end{protocolsection}
+
+\begin{protocolsection}
+\section{兼容性与扩展}\label{sec:extensions}
+
+基础协议字段\must{}满足各自的有效性要求。端点\may{}忽略无法识别的可选附加字段。
+改变基础协议行为的扩展，\must{}在建立会话的握手期间确认对端支持后方可使用。
+旧格式的握手和普通消息分别见第 \ref{sec:reject} 节和第 \ref{sec:message} 节。关闭进度特性的声明与兼容规则见第 \ref{sec:progress} 节。
+\end{protocolsection}
+
+\begin{protocolsection}
+\section{安全考虑}\label{sec:security}
+
+\subsection{注册身份与传输保护}
+Knot 位于注册和转发的信任边界。端点通过比对 \wire{authtok} 中声明的身份和 Knot 提供的注册来源，确认会话对端的身份。部署方按本地策略管理注册者与 Agent ID 的绑定关系。
+
+非回环连接的 TLS 要求见第 \ref{sec:transport} 节。服务身份验证参见 \rfcref{9525}。
+TLS 的保护范围止于该连接的 TLS 端点。终止 TLS 连接并转发记录的 Knot 属于受信任的部署组件。
+
+\subsection{术语包与资源限制}
+TermPacket 摘要用于核验选定发布物的字节内容及其依赖语境。部署方决定受信任的发布者和允许获取发布物的来源。接收端应根据部署条件限制输入大小、解析所用资源及历史记录的保留范围。
+\end{protocolsection}
+
+\clearpage
+\begin{protocolsection}
+\section{参考文献}\label{sec:refs}
+
+\subsection{规范性引用}
+{\bodytype
+\begin{rfcreferences}
+  \item[{[RFC2119]}] \hypertarget{rfc2119}{} Bradner, S. \emph{Key words for use in RFCs to Indicate Requirement Levels}.
+    \rfcurl{2119}.
+  \item[{[RFC8174]}] \hypertarget{rfc8174}{} Leiba, B. \emph{Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words}.
+    \rfcurl{8174}.
+  \item[{[RFC6455]}] \hypertarget{rfc6455}{} Fette, I. and A. Melnikov. \emph{The WebSocket Protocol}.
+    \rfcurl{6455}.
+  \item[{[RFC8259]}] \hypertarget{rfc8259}{} Bray, T., ed. \emph{The JavaScript Object Notation (JSON) Data Interchange Format}.
+    \rfcurl{8259}.
+  \item[{[RFC6234]}] \hypertarget{rfc6234}{} Eastlake 3rd, D. and T. Hansen. \emph{US Secure Hash Algorithms (SHA and SHA-based HMAC and HKDF)}.
+    \rfcurl{6234}.
+  \item[{[RFC4648]}] \hypertarget{rfc4648}{} Josefsson, S. \emph{The Base16, Base32, and Base64 Data Encodings}.
+    \rfcurl{4648}.
+\end{rfcreferences}
+}
+
+\subsection{资料性引用}
+{\bodytype
+\begin{rfcreferences}
+  \item[{[GB/T 1.1]}] \hypertarget{gbt1}{}\href{https://openstd.samr.gov.cn/bzgk/std/newGbInfo?hcno=C4BFD981E993C417EF475F2A19B681F1}{GB/T 1.1—2020}\quad 标准化工作导则\quad 第 1 部分：标准化文件的结构和起草规则。
+  \item[{[RFC7322]}] \hypertarget{rfc7322}{} Flanagan, H. and S. Ginoza. \emph{RFC Style Guide}.
+    \rfcurl{7322}.
+  \item[{[RFC9525]}] \hypertarget{rfc9525}{} Saint-Andre, P. and R. Salz. \emph{Service Identity in TLS}.
+    \rfcurl{9525}.
+\end{rfcreferences}
+}
+\end{protocolsection}
+
+\appendix
+\informativeappendix{会话与消息交付示例}{sec:example}
+端点 A 和 B 已向同一 Knot 注册。A 发送 \wire{session_open}，其中初始导入列表为空。B 核验语境后返回 \wire{session_accept}。A 发送 \wire{session_confirm} 后，在会话 \wire{s1} 中发送以下消息并请求交付确认。
+
+\par\addvspace{0.5em}\noindent\begin{minipage}{\linewidth}
+\begin{Verbatim}[fontsize=\tabletype,xleftmargin=2em]
+{
+  "type": "route",
+  "to": "B",
+  "record": {
+    "type": "message",
+    "session_id": "s1",
+    "header": {
+      "session_id": "s1",
+      "message_id": "1",
+      "sender": "A",
+      "recipient": "B",
+      "message_type": "request",
+      "sent_at": "2026-12-07T09:00:00Z"
+    },
+    "context_id":
+      "sha256:4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "require_delivery_ack": true,
+    "payload": {
+      "media_type": "text/plain",
+      "data": "Report the result."
+    }
+  }
+}
+\end{Verbatim}
+\end{minipage}\par\addvspace{0.5em}
+
+Knot 将内层记录原样转发给 B，并将转发记录的 \wire{from} 设为 \wire{"A"}。B 的 Agent 实际收到消息后，端点 B 经 Knot 向 A 发送 \wire{delivery_ack}。其中 \wire{session_id} 为 \wire{s1}，\wire{message_id} 为 \wire{"1"}。
+
+\informativeappendix{TermPacket 摘要计算向量}{sec:digest-vectors}
+
+发布物 \wire{p} 的原始字节如下，使用 UTF-8 编码，末尾无换行。
+\begin{Verbatim}[fontsize=\tabletype]
+{"metadata":{"name":"p","version":"1"},"terms":[{"id":"t","definition":"x"}]}
+\end{Verbatim}
+
+发布物 \wire{q} 的原始字节由下列三行依次拼接，行间不插入任何字节，末尾无换行。
+\begin{Verbatim}[fontsize=\tabletype]
+{"metadata":{"name":"q","version":"1"},"dependencies":[{"name":"p","version":"1",
+"digest":"sha256:19095b922e8687c0ff462f52cd5b0b8420dca8f3266f8aed941040240b164d5f"}],
+"terms":[{"id":"t","definition":"y"}]}
+\end{Verbatim}
+
+\tabletitle{发布物、依赖节点和语境摘要}
+\begin{twocol}[.18\linewidth]
+\twohead{摘要对象}{结果}
+\wire{p} 发布物 & \wire{sha256:19095b922e8687c0ff462f52cd5b0b8420dca8f3266f8aed941040240b164d5f}\tablerow
+\wire{q} 发布物 & \wire{sha256:cf87c09afadd8de903cde362dc21cf482c5511cdbd1e18c036ebdb4492ef8a76}\tablerow
+\wire{p} 节点 & \wire{sha256:2646da4adc046742387bf6d83bc9932d89701c76462730beda0a9e7f51d78814}\tablerow
+\wire{q} 节点 & \wire{sha256:7ee95bf5b52f8dea2801db52fd174257928d42b5a49ddcdafb8b1039572a7f56}\tablerow
+显式根 \wire{[p]} & \wire{sha256:c0da301da81785efeff1a5a6fd1e8d849d8985868a6abc00f97a24b4f1addc18}\tablerow
+显式根 \wire{[q]} & \wire{sha256:2f5e71395b6a0b4406f03300c0e996b91e0356ec9979bb029e9a6987784ad21a}\tablerow
+显式根 \wire{[p,q]} & \wire{sha256:ee25cdc7be286f56912a1b1733ef7fee54fbd87bdf9c358dba22546d4db70000}\tablerow
+显式根 \wire{[q,p]} & \wire{sha256:00f0776f3cca08ccd8cbcdeca9e9ed6455ace438af8e3d8efbb383a39463da2d}\tableend
+\end{twocol}
+
+\par\vspace{12bp}{\centering\rule{.25\linewidth}{.8bp}\par}
+\end{document}

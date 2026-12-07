@@ -1,0 +1,42 @@
+node_modules/
+*.log
+*.pdf
+/build/
+
+# Local Knot configuration
+/host-policy.json
+/left-di.json
+/right-di.json
+
+# Extensions kept local for this release
+/src/di.mjs
+/extensions/dc/
+/extensions/di/
+
+# Optional local harness integrations
+/plugin/
+/codex/
+/.codex-plugin/
+/.mcp.json
+/test/plugin.test.mjs
+
+# Local design and review records
+/ACP-0.1-Spec-Review.md
+/ACP-Design-Notes.md
+/ACP-Extension-Backlog.md
+/ACP-Kernel-Review.md
+/ACP-Protocol.md
+/ACP-Protocol-Implementation-Review.md
+/ACP-Protocol-Theory-Review.md
+/ACP-Requirements-Preliminary-Audit.md
+/ACP-Requirements.md
+/ACP-Security-Backlog.md
+/ACP-Spec-Audit.md
+/docs/ACP-Design-Notes.md
+/docs/backlog/ACP-Extension-Backlog.md
+/docs/backlog/ACP-Security-Backlog.md
+/docs/reviews/ACP-Kernel-Review.md
+/docs/reviews/ACP-Protocol-Implementation-Review.md
+/docs/reviews/ACP-Protocol-Theory-Review.md
+/docs/reviews/ACP-Requirements-Preliminary-Audit.md
+/spec/AGENTS.md
